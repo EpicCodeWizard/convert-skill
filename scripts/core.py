@@ -6,10 +6,11 @@ list of Paths when one input gives several files (pages, slides, sheets).
 """
 import atexit
 import contextlib
+import functools
 import gc
 import importlib
+import json
 import os
-import pkgutil
 import re
 import shutil
 import subprocess
@@ -20,8 +21,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Callable
 
-ROOT = Path(__file__).resolve().parent.parent
-TOOLS = ROOT / "tools"
+import fetch
 
 
 class ConversionError(Exception):
@@ -96,25 +96,18 @@ def warn(msg):
 
 
 def tool(rel):
-    """Absolute path of a file under tools/, with a clear error when missing."""
-    p = TOOLS / rel
-    if not p.exists():
-        raise ConversionError(f"tool not installed: {p}")
-    return str(p)
+    """Absolute path of a file in the tool cache. The tool is downloaded on first use."""
+    try:
+        return str(fetch.path_of(rel))
+    except fetch.FetchError as e:
+        raise ConversionError(str(e))
 
 
 def kill_tree(p):
     """Stop a process we started together with its children."""
-    try:
-        import psutil
-        tree = psutil.Process(p.pid).children(recursive=True)
-    except Exception:
-        tree = []
-    for q in (p, *tree):
-        try:
-            q.kill()
-        except Exception:  # already gone
-            pass
+    subprocess.run(["taskkill", "/PID", str(p.pid), "/T", "/F"], capture_output=True, stdin=subprocess.DEVNULL,
+                   creationflags=subprocess.CREATE_NO_WINDOW)
+    p.kill()
     p.wait()
 
 
@@ -144,19 +137,20 @@ def run(cmd, cwd=None, timeout=1800, env=None, ok=(0,), input=None):
 
 
 def routes():
+    """The whole catalog, from catalog.json. Handler code loads only when a route runs."""
     global _routes
     if _routes is None:
-        import handlers
+        cat = json.loads((Path(__file__).resolve().parent / "catalog.json").read_text("utf-8"))
         _routes = {}
-        for m in sorted(pkgutil.iter_modules(handlers.__path__), key=lambda m: m.name):
-            if m.name.startswith("_"):
-                continue
-            mod = importlib.import_module(f"handlers.{m.name}")
-            for key, r in mod.ROUTES.items():
-                if key in _routes:
-                    raise RuntimeError(f"route {key} defined twice (second: {m.name})")
-                _routes[key] = r if isinstance(r, Route) else Route(r, m.name)
+        for i, outs in cat["routes"].items():
+            for o, (module, tool_name, note) in outs.items():
+                _routes[i, o] = Route(functools.partial(_call, module, i, o), tool_name, cat["notes"][note])
     return _routes
+
+
+def _call(module, i, o, *args):
+    r = importlib.import_module(f"handlers.{module}").ROUTES[i, o]
+    return (r.fn if isinstance(r, Route) else r)(*args)
 
 
 def route_key(a, b):
@@ -229,6 +223,10 @@ def remove_folder(path):
 def work_folder():
     w = tempfile.mkdtemp(prefix="convert_")
     atexit.register(remove_folder, w)  # copies of the user's files must not stay behind
+    # LibreOffice leaves folders in TEMP, and Inkscape and GIMP write recent files and folders to the user's profile
+    junk = os.path.join(w, "temp")
+    os.mkdir(junk)
+    os.environ.update(TEMP=junk, TMP=junk, XDG_DATA_HOME=junk)
     try:
         yield w
     finally:
