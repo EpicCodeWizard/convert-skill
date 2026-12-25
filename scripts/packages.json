@@ -1,0 +1,245 @@
+{
+ "python": "3.14",
+ "packages": {
+  "acefile": {
+   "version": "0.6.14",
+   "url": "https://files.pythonhosted.org/packages/22/9e/76fd1b0759e789ce86a9adcc4c5f3d01aa2bc5125b232b44397a08f0f1cf/acefile-0.6.14.tar.gz",
+   "sha256": "96957fd167136ef5bc1c133fe74da2453229ad19308d6b986cbcc3c76ed5511d",
+   "requires": [],
+   "files": [
+    "acefile.py"
+   ]
+  },
+  "brotli": {
+   "version": "1.2.1",
+   "url": "https://files.pythonhosted.org/packages/24/5e/80cd38322263da5e92ea4935423f1d3cfa2509201673dce77b772c47b997/brotli-1.2.1-cp314-cp314-win_amd64.whl",
+   "sha256": "972a2e19dbaab47d0aa77c1d07f71c930bdc53538f2b33decc905e92a4be5cbd",
+   "requires": []
+  },
+  "certifi": {
+   "version": "2026.11.20",
+   "url": "https://files.pythonhosted.org/packages/6d/39/5eec3296860b94ac20bb8ed807725b88f6adfab3f343df592afd975f5f86/certifi-2026.11.20-py3-none-any.whl",
+   "sha256": "7422df25243767b9877031a2248cb14d09ddac9beee846f4cef3d5c9191d488f",
+   "requires": []
+  },
+  "et-xmlfile": {
+   "version": "2.0.0",
+   "url": "https://files.pythonhosted.org/packages/c1/8b/5fe2cc11fee489817272089c4203e679c63b570a5aaeb18d852ae3cbba6a/et_xmlfile-2.0.0-py3-none-any.whl",
+   "sha256": "7a91720bc756843502c3b7504c77b8fe44217c85c537d85037f0f536151b2caa",
+   "requires": []
+  },
+  "ezdxf": {
+   "version": "1.4.5",
+   "url": "https://files.pythonhosted.org/packages/18/c7/35fa8eb68e1b53f035d494e335669e5b6627f04ad81b8a37a7e0925ba0dd/ezdxf-1.4.5-cp314-cp314-win_amd64.whl",
+   "sha256": "4aa70a16aa5010d10f19cc098700ed2edaac9a91011ec694f4720e7c22096ca7",
+   "requires": [
+    "pyparsing",
+    "typing-extensions",
+    "numpy",
+    "fonttools"
+   ]
+  },
+  "fonttools": {
+   "version": "4.69.1",
+   "url": "https://files.pythonhosted.org/packages/18/63/0057e999a328987a9be98418d2c9e8dbffafe79bd3237976b59dab60e046/fonttools-4.69.1-cp314-cp314-win_amd64.whl",
+   "sha256": "84f2d9610b216bd13d2b9a2a26f0e7d31791f4564a7d5a8bc3048919ec2b678a",
+   "requires": [
+    "brotli"
+   ]
+  },
+  "img2pdf": {
+   "version": "0.6.3",
+   "url": "https://files.pythonhosted.org/packages/4d/dc/91e3a4a11c25ae183bd5a71b84ecb298db76405ff70013f76b10877bdfe3/img2pdf-0.6.3-py3-none-any.whl",
+   "sha256": "44d12d235752edd17c43c04ff39952cdc5dd4c6aba90569c4902bd445085266b",
+   "requires": [
+    "pillow",
+    "pikepdf"
+   ]
+  },
+  "inflate64": {
+   "version": "1.0.4",
+   "url": "https://files.pythonhosted.org/packages/dd/51/f2972df8cceecc9bf3afa3353d517ffc7125285198c844588e9aaf98f5d0/inflate64-1.0.4-cp314-cp314-win_amd64.whl",
+   "sha256": "fb2fdd63ef3933b67af98b3f2ee2f57e7787278041d7ba4821382fedd729b68a",
+   "requires": []
+  },
+  "lxml": {
+   "version": "6.2.1",
+   "url": "https://files.pythonhosted.org/packages/48/35/d901dff630dee146b0c3efeb4d1038c46bb30654bcb021d6f0f797bb4acc/lxml-6.2.1-cp314-cp314-win_amd64.whl",
+   "sha256": "4507e3c6e0586c7d26aae76afe0c397a438f428ec8b9924ed60b2a482b6c24c7",
+   "requires": []
+  },
+  "multivolumefile": {
+   "version": "0.2.3",
+   "url": "https://files.pythonhosted.org/packages/22/31/ec5f46fd4c83185b806aa9c736e228cb780f13990a9cf4da0beb70025fcc/multivolumefile-0.2.3-py3-none-any.whl",
+   "sha256": "237f4353b60af1703087cf7725755a1f6fcaeeea48421e1896940cd1c920d678",
+   "requires": []
+  },
+  "numpy": {
+   "version": "2.4.6",
+   "url": "https://files.pythonhosted.org/packages/df/ac/46de6dda46478f7942f839e094970be2d4a861e005c4b3bf07c92e291a09/numpy-2.4.6-cp314-cp314-win_amd64.whl",
+   "sha256": "b507f5c4c1d508876d1819b6bf9a49d365b96320b5d4993426b33a23ca4b8261",
+   "requires": []
+  },
+  "openpyxl": {
+   "version": "3.1.5",
+   "url": "https://files.pythonhosted.org/packages/c0/da/977ded879c29cbd04de313843e76868e6e13408a94ed6b987245dc7c8506/openpyxl-3.1.5-py2.py3-none-any.whl",
+   "sha256": "5282c12b107bffeef825f4617dc029afaf41d0ea60823bbb665ef3079dc79de2",
+   "requires": [
+    "et-xmlfile"
+   ]
+  },
+  "packaging": {
+   "version": "26.4",
+   "url": "https://files.pythonhosted.org/packages/ba/7b/5504f91c9c2733f693d7759e50ede5d27119d4da7e5836c46d3b5ff81d56/packaging-26.4-py3-none-any.whl",
+   "sha256": "81383611a09c1bc0b08b76e0fd5829d7c6824c65b27a6aee339da133f4233ea2",
+   "requires": []
+  },
+  "pikepdf": {
+   "version": "10.19.0",
+   "url": "https://files.pythonhosted.org/packages/ee/00/d7b32febfc9943eade78ce4a5abd860c396703047028532d97a5b94ac5f2/pikepdf-10.19.0-cp314-abi3-win_amd64.whl",
+   "sha256": "9a9d8185c236e8c4b6b225470302bcab459cf4f80b251cdc17bb9ee5c5014edd",
+   "requires": [
+    "pillow",
+    "lxml",
+    "packaging"
+   ]
+  },
+  "pillow": {
+   "version": "13.0.0",
+   "url": "https://files.pythonhosted.org/packages/50/e2/7ad17747517e4c813dca78257d6bb593466f8231baf1384bc98d92745edb/pillow-13.0.0-cp314-cp314-win_amd64.whl",
+   "sha256": "f7cbb7a64e7ec664775195e4f81923bc8a93d9451b963f844e59118f63147a7a",
+   "requires": []
+  },
+  "psutil": {
+   "version": "7.2.2",
+   "url": "https://files.pythonhosted.org/packages/b4/90/e2159492b5426be0c1fef7acba807a03511f97c5f86b3caeda6ad92351a7/psutil-7.2.2-cp37-abi3-win_amd64.whl",
+   "sha256": "eb7e81434c8d223ec4a219b5fc1c47d0417b12be7ea866e24fb5ad6e84b3d988",
+   "requires": []
+  },
+  "py7zr": {
+   "version": "1.1.4",
+   "url": "https://files.pythonhosted.org/packages/96/bd/72bace0bf4025af8ab4bf972394fab466d4b565cdbea805281fbee9a8dbc/py7zr-1.1.4-py3-none-any.whl",
+   "sha256": "f6f868a457a6bd485b78d26e619045718bcd0b7720a6bf97d5fe86a1523423e8",
+   "requires": [
+    "texttable",
+    "pycryptodomex",
+    "brotli",
+    "psutil",
+    "pyppmd",
+    "pybcj",
+    "multivolumefile",
+    "inflate64"
+   ]
+  },
+  "pybcj": {
+   "version": "1.0.8",
+   "url": "https://files.pythonhosted.org/packages/87/c4/767af5f90007cf5b138b2b4b40cf34998ca143fb22210c9d718d04eb2b22/pybcj-1.0.8-cp314-cp314-win_amd64.whl",
+   "sha256": "0074af187b1acce9e31717fc9aa42bc36b67f1a44088a8b44f4f4792af688ee6",
+   "requires": []
+  },
+  "pycryptodomex": {
+   "version": "3.24.2",
+   "url": "https://files.pythonhosted.org/packages/21/f9/4363334c762c2463d9d403894e83922959d9392e7cfa15bb1335e790851d/pycryptodomex-3.24.2-cp37-abi3-win_amd64.whl",
+   "sha256": "6e912e3a21061bf8f4ce89223cb46f5e98a6b32420d08d770605891a2be266c6",
+   "requires": []
+  },
+  "pymupdf": {
+   "version": "2.3",
+   "url": "https://files.pythonhosted.org/packages/9b/26/6456d1f90d0099b0ad6b058c0ccc6bc779fd2a1f6c7e0875028b50426554/pymupdf-2.3-cp311-abi3-win_amd64.whl",
+   "sha256": "d6c767516bfe00c9b36edbd6f699f8a49638a1504bfeb07b46e248de15513bec",
+   "requires": []
+  },
+  "pyogrio": {
+   "version": "0.13.0",
+   "url": "https://files.pythonhosted.org/packages/d2/ba/3757e312a98c428ac5d8b787f3608ae325174ebef6897930a42e21dd057a/pyogrio-0.13.0-cp311-abi3-win_amd64.whl",
+   "sha256": "1b91f6d6e6757a6ea84b9459d24f479dcb52bbf4ebcdb16baf39e49d2836a1cf",
+   "requires": [
+    "certifi",
+    "numpy",
+    "packaging"
+   ]
+  },
+  "pyparsing": {
+   "version": "3.3.4",
+   "url": "https://files.pythonhosted.org/packages/ec/8b/ce4d6756098c77d74e9a6d7c9c3f705d72c66f9e05f4af7a0305c6a2dbb3/pyparsing-3.3.4-py3-none-any.whl",
+   "sha256": "908d480b884e4c8418067f47abf4c4a90ac920b2b4e9436d6ca18080337b2dac",
+   "requires": []
+  },
+  "pypdfium2": {
+   "version": "5.16.0",
+   "url": "https://files.pythonhosted.org/packages/9d/52/65bdecbc4f7114ec841e10d919226f2e159aee0437ca8f0453d3292389ab/pypdfium2-5.16.0-py3-none-win_amd64.whl",
+   "sha256": "20b6c37a2e88c2f8a446f4c64fa782fb55851202026bff743583be7ea7be47dc",
+   "requires": []
+  },
+  "pyppmd": {
+   "version": "1.3.3",
+   "url": "https://files.pythonhosted.org/packages/e8/e9/916805fa2da95e79f12605ab178b44a3a5ad33941e123c7936ab7af9c07e/pyppmd-1.3.3-cp314-cp314-win_amd64.whl",
+   "sha256": "a3f88782c090662d26fe54380bc1ae80871ca3f895edabbcda84b5f5df2dc8a8",
+   "requires": []
+  },
+  "python-lzo": {
+   "version": "1.17",
+   "url": "https://files.pythonhosted.org/packages/c5/f0/cae565d58a9cf47c361dbf7c71d49729b4d0a50e06a713de5b1993771d06/python_lzo-1.17-cp38-abi3-win_amd64.whl",
+   "sha256": "9d9504e72c238a41f29f59c9374b1a4352df07c0fec4dcd75ae49dbaae944528",
+   "requires": []
+  },
+  "pywin32": {
+   "version": "312",
+   "url": "https://files.pythonhosted.org/packages/21/82/3bf86d2e2808902013132e1ce905a7da0da53790f3836c64bf44d55e24f3/pywin32-312-cp314-cp314-win_amd64.whl",
+   "sha256": "a4dd3a848290ef724347b19f301045831d8e802fa4464f491b98b1e0a081432e",
+   "requires": []
+  },
+  "texttable": {
+   "version": "1.7.6",
+   "url": "https://files.pythonhosted.org/packages/01/86/8a26635d59920cdfe52c55fe1c5920d6199a06fa5c54e0aaecc827f7b28f/texttable-1.7.6-py2.py3-none-any.whl",
+   "sha256": "34ffb8aa73dc6b1f4a2fc277b3352a82c5f73b7e37e1e3b88d484c01afbd52ea",
+   "requires": []
+  },
+  "typing-extensions": {
+   "version": "4.16.0",
+   "url": "https://files.pythonhosted.org/packages/49/d3/b8441a820a491ddfc024b0b0cf0393375b75ea13866d9c66727e54c2fc80/typing_extensions-4.16.0-py3-none-any.whl",
+   "sha256": "481caa481374e813c1b176ada14e97f1f67a4539ce9cfeb3f350d78d6370c2e8",
+   "requires": []
+  },
+  "websocket-client": {
+   "version": "1.9.2",
+   "url": "https://files.pythonhosted.org/packages/d5/d2/cc4dc1271e464942db7ee278baae2daa99ee77cb2af744025c04da585a3e/websocket_client-1.9.2-py3-none-any.whl",
+   "sha256": "e1a673830a9c7bfa47b1cd3d5e4178f4c9651d80a4eab02c9c23a1c3ec6250ce",
+   "requires": []
+  }
+ },
+ "modules": {
+  "acefile": "acefile",
+  "brotli": "brotli",
+  "certifi": "certifi",
+  "et_xmlfile": "et-xmlfile",
+  "ezdxf": "ezdxf",
+  "fontTools": "fonttools",
+  "img2pdf": "img2pdf",
+  "inflate64": "inflate64",
+  "lxml": "lxml",
+  "multivolumefile": "multivolumefile",
+  "numpy": "numpy",
+  "openpyxl": "openpyxl",
+  "packaging": "packaging",
+  "pikepdf": "pikepdf",
+  "PIL": "pillow",
+  "psutil": "psutil",
+  "py7zr": "py7zr",
+  "bcj": "pybcj",
+  "Cryptodome": "pycryptodomex",
+  "pymupdf": "pymupdf",
+  "fitz": "pymupdf",
+  "pyogrio": "pyogrio",
+  "pyparsing": "pyparsing",
+  "pypdfium2": "pypdfium2",
+  "pyppmd": "pyppmd",
+  "lzo": "python-lzo",
+  "pythoncom": "pywin32",
+  "win32com": "pywin32",
+  "win32event": "pywin32",
+  "texttable": "texttable",
+  "typing_extensions": "typing-extensions",
+  "websocket": "websocket-client"
+ }
+}
