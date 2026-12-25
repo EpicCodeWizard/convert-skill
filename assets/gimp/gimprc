@@ -1,0 +1,2 @@
+# personal gimprc for one batch run; the shared settings are in etc/gimp/*/gimprc
+(prev-language "en_US")

@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Strict policy for untrusted input: no network, no helper programs, no script-like
+     formats. Vector and page formats are rendered by Chromium and Ghostscript instead. -->
+<policymap>
+  <policy domain="delegate" rights="none" pattern="*"/>
+  <policy domain="filter" rights="none" pattern="*"/>
+  <policy domain="path" rights="none" pattern="@*"/>
+  <policy domain="path" rights="none" pattern="|*"/>
+  <policy domain="coder" rights="none" pattern="{HTTP,HTTPS,FTP,URL,MSL,MVG,MSVG,SVG,SVGZ,RSVG,TEXT,TXT,LABEL,CAPTION,PANGO,EPHEMERAL,SHOW,WIN,CLIP,CLIPBOARD,SCREENSHOT,X,PLASMA,VID}"/>
+  <policy domain="coder" rights="write" pattern="{AI,EPDF,EPI,EPS,EPS2,EPS3,EPSF,EPSI,PCL,PDF,PDFA,PS,PS2,PS3,XPS}"/>
+  <policy domain="resource" name="time" value="1800"/>
+  <policy domain="resource" name="memory" value="4GiB"/>
+  <policy domain="resource" name="map" value="8GiB"/>
+  <policy domain="resource" name="disk" value="32GiB"/>
+  <policy domain="resource" name="width" value="100KP"/>
+  <policy domain="resource" name="height" value="100KP"/>
+  <policy domain="resource" name="list-length" value="5000"/>
+</policymap>
