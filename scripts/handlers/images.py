@@ -165,17 +165,18 @@ def new_size(w, h):
 def colour_args(fmt, meta, strip):
     """Convert to sRGB where the target cannot carry the source colours."""
     a = []
-    # not ImageMagick's own sRGB.icc: that is the v4 "perceptual" profile, which visibly shifts colours
-    srgb = tool("ghostscript/iccprofiles/srgb.icc")
+    # not ImageMagick's own sRGB.icc: that is the v4 "perceptual" profile, which visibly shifts colours.
+    # Looked up only when needed, because most pictures do not and Ghostscript is a 63 MB download
+    srgb = "ghostscript/iccprofiles/srgb.icc"
     if meta["cs"] == "CMYK" and fmt not in KEEP_CMYK:
         if not meta["icc"]:
             a += ["-profile", tool("ghostscript/iccprofiles/default_cmyk.icc")]
-        a += ["-profile", srgb]
+        a += ["-profile", tool(srgb)]
     elif meta["cs"] == "Lab" and fmt not in KEEP_CMYK:
         a += ["-colorspace", "sRGB"]
     elif meta["icc"] and "srgb" not in meta["icc"].lower() and (fmt in NO_ICC or strip) \
             and meta["cs"] not in ("Gray", "CMYK"):
-        a += ["-profile", srgb]
+        a += ["-profile", tool(srgb)]
     if fmt in NO_ICC:
         a += ["+profile", "icc"]
     return a
@@ -479,7 +480,7 @@ GS_SAFE = ["-dSAFER", "-dBATCH", "-dNOPAUSE", "-dQUIET", "-dNOPROMPT"]
 
 def ghost(kind):
     if kind == "xps":
-        return tool("ghostxps/ghostxps-10.08.1-win64/gxpswin64.exe")
+        return tool("ghostxps/gxpswin64.exe")
     return tool("ghostscript/bin/gswin64c.exe")
 
 
@@ -793,17 +794,19 @@ def xcf_to(fmt):
 
 def gimp(name, made, work):
     """Open an XCF in GIMP and save it as a layered PSD or as one flattened picture."""
-    exe = tool("gimp/bin/gimp-console-3.2.exe")
+    exe = tool("gimp/bin/gimp-console.exe")
     home = Path(work) / "gimp"
     shutil.copytree(tool("gimp/profile"), home)
     base = Path(work).as_posix()
     flat = "" if made.endswith(".psd") else "(gimp-image-merge-visible-layers image CLIP-TO-IMAGE)"
     script = f"""(let* ((image (car (gimp-file-load RUN-NONINTERACTIVE "{base}/{name}"))))
       {flat} (gimp-file-save RUN-NONINTERACTIVE image "{base}/{made}") (gimp-image-delete image))"""
-    r = run([exe, "-n", "-i", "-d", "-f", "--batch-interpreter", "plug-in-script-fu-eval", "-b", script, "--quit"],
-            cwd=work, timeout=900, ok=tuple(range(256)),
-            env={"GIMP3_DIRECTORY": str(home), "DBUS_SESSION_BUS_ADDRESS": "null:", "GIO_USE_VFS": "local",
-                 "GSETTINGS_BACKEND": "memory", "FONTCONFIG_FILE": str(home / "fonts.conf"), "XDG_CACHE_HOME": str(home / "cache"), "TEMP": str(work), "TMP": str(work)})
+    from recipes.graphics import babl_folder
+    with babl_folder():
+        r = run([exe, "-n", "-i", "-d", "-f", "--batch-interpreter", "plug-in-script-fu-eval", "-b", script, "--quit"],
+                cwd=work, timeout=900, ok=tuple(range(256)),
+                env={"GIMP3_DIRECTORY": str(home), "DBUS_SESSION_BUS_ADDRESS": "null:", "GIO_USE_VFS": "local",
+                     "GSETTINGS_BACKEND": "memory", "FONTCONFIG_FILE": str(home / "fonts.conf"), "XDG_CACHE_HOME": str(home / "cache"), "TEMP": str(work), "TMP": str(work)})
     if not (Path(work) / made).exists():
         raise ConversionError("GIMP could not open this xcf: " + (r.stderr + r.stdout).decode("utf-8", "replace").strip()[-600:])
 
@@ -843,8 +846,11 @@ def sexpr(text):
     return stack[0]
 
 
-def djvu_words(node):
-    """(x0, y0, x1, y1, text) for every word, or line where words are not marked."""
+def djvu_words(node, line=None):
+    """(x0, y0, x1, y1, text) for every word, or line where words are not marked.
+
+    Words take the height of their line. With their own, "Way" and "4" would sit on different
+    baselines and programs that read the text would break the line there."""
     if not isinstance(node, list) or len(node) < 5 or not all(isinstance(v, int) for v in node[1:5]):
         return
     kids = node[5:]
@@ -853,10 +859,15 @@ def djvu_words(node):
         text = "".join(k[5][1] for k in kids if isinstance(k, list) and len(k) > 5 and isinstance(k[5], tuple))
         kids = []
     text = re.sub(r"[\x00-\x1f\ufffe\uffff]+", " ", text).strip()
+    x0, y0, x1, y1 = node[1:5]
+    if node[0] == "line":
+        line = y0, y1
     if text:
-        yield (*node[1:5], text)
+        if line and line[1] - line[0] < 2 * (y1 - y0):  # a slanted line is much taller than its words
+            y0, y1 = line
+        yield x0, y0, x1, y1, text
     for k in kids:
-        yield from djvu_words(k)
+        yield from djvu_words(k, line)
 
 
 def djvu_to_pdf(src, out, work):
