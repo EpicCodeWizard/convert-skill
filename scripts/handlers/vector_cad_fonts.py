@@ -1,6 +1,7 @@
 """Vector drawings (Inkscape, Ghostscript, UniConvertor), CAD (ODA File Converter, ezdxf)
 and fonts (fontTools, FontForge, libeot)."""
 import ast
+import ctypes
 import gzip
 import html
 import math
@@ -313,10 +314,18 @@ def inkscape(src, out, args=()):
         return inkscape_once(src, out, ["--pdf-poppler", *(a for a in args if not a.startswith("--pdf-font"))])
 
 
+def short_path(path):
+    """The DOS name of a path with letters outside ASCII, where Windows keeps one."""
+    buf = ctypes.create_unicode_buffer(32768)
+    ok = not path.isascii() and ctypes.windll.kernel32.GetShortPathNameW(path, buf, len(buf))
+    return buf.value if ok else path
+
+
 def inkscape_once(src, out, args):
     prof = out.parent / "inkscape-profile"
     prof.mkdir(exist_ok=True)
-    r = run([tool("inkscape/bin/inkscape.exe"), *args, f"--export-filename={out}", src], cwd=out.parent, timeout=900,
+    # its PDF reader crashes when Inkscape itself lies in a folder with accented letters
+    r = run([short_path(tool("inkscape/bin/inkscape.exe")), *args, f"--export-filename={out}", src], cwd=out.parent, timeout=900,
             env={"INKSCAPE_PROFILE_DIR": str(prof), "HOME": str(prof), "GTK_USE_PORTAL": "0", "PYTHONNOUSERSITE": "1"})
     if not out.is_file() or not out.stat().st_size:
         tail = r.stderr.decode("utf-8", "replace").strip()[-600:]
@@ -466,8 +475,9 @@ def svg_like(fmt):
         if fmt in ("sk", "sk1"):
             safe_sk(src, plain)
             pdf = work / "input.pdf"
-            run([tool("uniconvertor/uniconvertor.exe"), plain, pdf], cwd=work, timeout=600,
-                env={"HOME": str(work), "USERPROFILE": str(work), "APPDATA": str(work)})
+            # relative, because its Python 2 cannot use a home folder with letters outside ASCII
+            run([tool("uniconvertor/uniconvertor.exe"), plain.name, pdf.name], cwd=work, timeout=600,
+                env={"HOME": ".", "USERPROFILE": ".", "APPDATA": "."})
             if not pdf.is_file() or not pdf.stat().st_size:
                 raise ConversionError("UniConvertor could not read this drawing")
             return pick_pages(pdf, work)
@@ -689,7 +699,10 @@ def oda(src, fmt, work):
         d.mkdir()
     kind = "dxf" if src.suffix.lower() == ".dxf" else "dwg"
     shutil.copyfile(src, ind / f"drawing.{kind}")
-    run([tool("oda/ODAFileConverter.exe"), ind, outd, "ACAD2018", fmt.upper(), "0", "1", f"*.{kind}"], cwd=work, timeout=900)
+    from recipes.vector_docs import oda_key
+    exe = tool("oda/ODAFileConverter.exe")
+    with oda_key():
+        run([exe, ind, outd, "ACAD2018", fmt.upper(), "0", "1", f"*.{kind}"], cwd=work, timeout=900)
     made = outd / f"drawing.{fmt}"
     if not made.is_file():
         err = " ".join(p.read_text("utf-8", "replace")[:500] for p in outd.glob("*.err"))
@@ -896,7 +909,7 @@ def dwfx_pdf(src, work):
         raise ConversionError("this is not a valid DWFx file")
     plain, pdf = work / "input.xps", work / "sheets.pdf"
     shutil.copyfile(src, plain)
-    run([tool("ghostxps/ghostxps-10.08.1-win64/gxpswin64.exe"), "-dNOPAUSE", "-dBATCH", "-dSAFER", "-sDEVICE=pdfwrite",
+    run([tool("ghostxps/gxpswin64.exe"), "-dNOPAUSE", "-dBATCH", "-dSAFER", "-sDEVICE=pdfwrite",
          *KEEP_IMAGES, f"-sOutputFile={pdf}", plain], cwd=work)
     if not pdf.is_file() or not pdf.stat().st_size:
         raise ConversionError("no 2D sheet found in this DWFx file (3D models are not supported)")
@@ -995,13 +1008,12 @@ def eot_font(src, work):
     if flags & 0x4:
         plain, out = work / "input.eot", work / "unpacked.ttf"
         shutil.copyfile(src, plain)
-
-        def wsl(p):
-            p = Path(p).resolve()
-            return f"/mnt/{p.drive[0].lower()}{p.as_posix()[2:]}"
-        exe = tool("linux/libeot/eot2ttf")
-        run(["wsl.exe", "-d", "Ubuntu", "--exec", "env", f"LD_LIBRARY_PATH={wsl(Path(exe).parent)}", wsl(exe), wsl(plain), wsl(out)],
-            timeout=180)
+        from recipes.vector_docs import eot2ttf, wsl_distro
+        distro = wsl_distro()
+        if not distro:
+            raise ConversionError("this EOT font is compressed, and the program that unpacks it (libeot) needs Linux. "
+                                  "Install a WSL distribution (wsl --install -d Ubuntu) and try again")
+        run(eot2ttf(distro, Path(tool("linux/libeot/eot2ttf")).parent, plain, out), cwd=work, timeout=180)
         if not out.is_file() or not out.stat().st_size:
             raise ConversionError("libeot could not unpack this compressed EOT font")
         return out
