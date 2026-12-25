@@ -13,11 +13,13 @@ import re
 import shutil
 import sys
 import urllib.parse
+import winreg
 import zipfile
 import zlib
 from pathlib import Path
 
 import core
+import fetch
 from core import ConversionError, Route, flag, opt, run, tool, warn
 
 HERE = Path(__file__).resolve().parent
@@ -261,10 +263,27 @@ class Unusable(Exception):
     pass
 
 
+class Missing(Unusable):
+    pass
+
+
+def fall_back(e, name="LibreOffice"):
+    """Tell the user that LibreOffice does the work, in the note and in the reported tool."""
+    warn(f"{e}, so LibreOffice was used instead; layout may differ slightly")
+    for r in core.routes().values():
+        r.tool = r.tool.replace("Microsoft Office", name)
+
+
 def office(app, src, fmt, work, **job):
+    try:
+        winreg.CloseKey(winreg.OpenKey(winreg.HKEY_CLASSES_ROOT, app + ".Application\\CLSID"))
+    except OSError:
+        raise Missing(f"Microsoft {app} is not installed")
     out = work / f"office_out.{fmt}"
     jf = work / "office_job.json"
     jf.write_text(json.dumps(dict(job, app=app, src=str(src), out=str(out), fmt=fmt)), encoding="utf-8")
+    for p in ("psutil", "pywin32"):  # the helper is a separate process, without the import hook
+        fetch.package(p)
     r = run([sys.executable, HERE / "_office_com.py", jf], timeout=2400, ok=(0, 1, 3),
             env={"PYTHONIOENCODING": "utf-8"})
     if r.returncode:
@@ -288,14 +307,16 @@ def office(app, src, fmt, work, **job):
 def libre(src, fmt, work, **job):
     out = work / f"libre_out.{fmt}"
     profile = work / "lo_profile"
+    java = src.suffix == ".hwp"
     if not profile.exists():  # locked-down copy: no macros, no web access, extensions already registered
-        shutil.copytree(tool("libreoffice/profile-hwp" if src.suffix == ".hwp" else "libreoffice/profile"), profile)
+        shutil.copytree(tool("libreoffice/profile"), profile)
+        if java:
+            shutil.copytree(tool("libreoffice-hwp/user"), profile / "user", dirs_exist_ok=True)
     for k in ("page_size", "margin"):  # points to 1/100 mm
         v = job.get(k)
         job[k] = v and ([x * 2540 / 72 for x in v] if k == "page_size" else v * 2540 / 72)
     job.setdefault("landscape", None)
     job.pop("range", None)
-    java = src.suffix == ".hwp"
     jf = work / "libre_job.json"
     jf.write_text(json.dumps(dict(job, src=str(src), out=str(out), fmt=fmt, profile=str(profile), java=java)),
                   encoding="utf-8")
@@ -369,12 +390,18 @@ def native(p, fmt, to, work, **job):
         try:
             return office(app, p, to, work, **job)
         except Unusable as e:
-            if to in ("xps", "emf", "csv") or fmt in ("txt", "html") or job.get("pages") or job.get("range"):
-                raise ConversionError(f"{e}. This conversion needs {app}: close it, then try again")
+            advice = "" if isinstance(e, Missing) else ": close it, then try again"
             if job.get("output_password"):
-                raise ConversionError(f"{e}. Setting a password needs {app}: close it, then try again")
-            warn(f"{e}, so LibreOffice was used instead; layout may differ slightly")
+                raise ConversionError(f"{e}. Setting a password needs Microsoft {app}{advice}")
+            if to == "xps" or job.get("pages") and to != "emf":
+                raise ConversionError(f"{e}. This conversion needs Microsoft {app}{advice}")
+            fall_back(e, "LibreOffice + inkscape" if to == "emf" else "LibreOffice")
             job.pop("dpi", None)
+            if to == "emf":
+                pages = ",".join(map(str, job.pop("pages", None) or []))
+                return core.step(libre(p, "pdf", work, **job)[0], "emf", work, {"pages": pages} if pages else None)
+            if to == "csv":
+                return sheets_to_csv(libre(p, "xlsx", work, **dict(job, sheet=None))[0], work, job.get("sheet"))
             if to == "html" and app == "Excel":
                 job.pop("sheet", None)
     return libre(p, to, work, **job)
@@ -605,6 +632,39 @@ def csv_to_xlsx(src, out):
     wb.save(out)
 
 
+def sheets_to_csv(book, work, want):
+    """Exact values of each visible sheet that has data, the way the Excel helper writes them."""
+    from openpyxl import load_workbook
+    wb = load_workbook(book, data_only=True)
+    sheets = [s for s in wb.worksheets if s.sheet_state == "visible"]
+    if want:
+        names = [s.title.lower() for s in wb.worksheets]
+        n = names.index(want.lower()) if want.lower() in names else int(want) - 1 if want.isdigit() else -1
+        if not 0 <= n < len(names):
+            raise ConversionError(f"no sheet {want!r}; sheets are: " + ", ".join(s.title for s in wb.worksheets))
+        sheets = [wb.worksheets[n]]
+    else:
+        sheets = [s for s in sheets if any(v is not None for r in s.iter_rows(values_only=True) for v in r)] or sheets[:1]
+
+    def text(v):
+        if isinstance(v, bool):
+            return "TRUE" if v else "FALSE"
+        if isinstance(v, float):
+            return str(int(v)) if v == int(v) and abs(v) < 1e15 else format(v, ".15g")
+        if hasattr(v, "year"):
+            return str(v).removesuffix(" 00:00:00")
+        if hasattr(v, "total_seconds"):
+            s = round(v.total_seconds())
+            return f"{s // 3600}:{s // 60 % 60:02}:{s % 60:02}"
+        return "" if v is None else str(v)
+    made = []
+    for i, s in enumerate(sheets):
+        made.append(work / f"sheet{i}.csv")
+        with open(made[-1], "w", newline="", encoding="utf-8") as f:
+            csv.writer(f, lineterminator="\r\n").writerows([text(v) for v in r] for r in s.iter_rows(min_row=1, min_col=1, values_only=True))
+    return made
+
+
 def csv_to_html(src, title):
     _, rows = read_csv(src)
     body = []
@@ -783,7 +843,7 @@ def slides_to_pictures(p, fmt, to, work, job, pages):
     try:
         made = office("PowerPoint", p, "png", work, dpi=600 if width or height else dpi, **job, **slide_pages(fmt, pages))
     except Unusable as e:
-        warn(f"{e}, so LibreOffice was used instead; layout may differ slightly")
+        fall_back(e)
         return draw_pages(libre(p, "pdf", work, **job)[0], None, to, work, pages)
     if to == "png" and not (width or height or gray):
         return [Path(m) for m in made]

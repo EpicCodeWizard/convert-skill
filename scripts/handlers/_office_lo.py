@@ -19,6 +19,7 @@ FILTERS = {
                "pdf": "impress_pdf_Export"},
     "drawing": {"pdf": "draw_pdf_Export"},
 }
+LOAD = {"txt": ("Text (encoded)", "UTF8"), "html": ("HTML (StarWriter)", "")}
 SERVICES = {"text": "com.sun.star.text.GenericTextDocument", "sheet": "com.sun.star.sheet.SpreadsheetDocument",
             "slides": "com.sun.star.presentation.PresentationDocument",
             "drawing": "com.sun.star.drawing.DrawingDocument"}
@@ -83,6 +84,9 @@ def work(j, soffice):
     args = dict(Hidden=True, ReadOnly=True, MacroExecutionMode=0, UpdateDocMode=0)
     if j.get("password"):
         args["Password"] = j["password"]
+    kind = j["src"].rsplit(".", 1)[1]
+    if kind in LOAD:  # otherwise it guesses, and opens web pages in a mode with few output formats
+        args["FilterName"], args["FilterOptions"] = LOAD[kind]
     try:
         doc = desk.loadComponentFromURL(url(j["src"]), "_blank", 0, pv(**args))
     except Exception as e:
@@ -97,6 +101,11 @@ def work(j, soffice):
     name = FILTERS.get(kind, {}).get(j["fmt"])
     if not name:
         raise RuntimeError(f"this file holds a {kind or 'unknown'} document, which cannot become {j['fmt']}")
+    if j["src"].endswith(".html"):  # pictures are links into the work folder until they are loaded and set again
+        loader = remote.ServiceManager.createInstanceWithContext("com.sun.star.graphic.GraphicProvider", remote)
+        for n in doc.GraphicObjects.ElementNames:
+            pic = doc.GraphicObjects.getByName(n)
+            pic.Graphic = loader.queryGraphic(pv(URL=pic.Graphic.OriginURL))
     if j.get("title"):
         doc.DocumentProperties.Title = j["title"]
     if j.get("author"):
@@ -130,13 +139,16 @@ def main():
         j = json.load(f)
     j["pipe"] = "convert" + uuid.uuid4().hex
     here = os.path.dirname(os.path.abspath(uno.__file__))
+    env = dict(os.environ, SAL_DISABLE_WATCHDOG="1", SAL_DISABLESKIA="1", SAL_DISABLE_OPENCL="1")
+    if j.get("java"):
+        env["JAVA_TOOL_OPTIONS"] = "-Duser.home=."  # H2Orestart logs to the home folder; keep that in the profile
     p = subprocess.Popen(
         [os.path.join(here, "soffice.bin"), "--headless", "--invisible", "--nologo", "--norestore", "--nodefault",
          "--nolockcheck", "--nofirststartwizard", "-env:UserInstallation=" + uno.systemPathToFileUrl(j["profile"]),
          *(["-env:UNO_JAVA_JFW_ENV_JREHOME=true"] if j.get("java") else []),
          f"--accept=pipe,name={j['pipe']};urp;"],
         # its own watchdog kills it when a busy PC stalls; the timeout below replaces it
-        env=dict(os.environ, SAL_DISABLE_WATCHDOG="1", SAL_DISABLESKIA="1", SAL_DISABLE_OPENCL="1"),
+        env=env, cwd=j["profile"],
         stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
     def bark():

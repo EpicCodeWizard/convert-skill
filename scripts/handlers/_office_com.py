@@ -45,7 +45,7 @@ def start(name):
     try:
         app = win32com.client.DispatchEx(name + ".Application")
     except pythoncom.com_error as e:
-        print(f"{name} cannot start: {e}", file=sys.stderr)
+        print(f"{name} cannot start ({e.strerror})", file=sys.stderr)
         sys.exit(UNUSABLE)
     new = [p for i, p in procs(EXE[name]).items() if i not in before]
     if len(new) == 1:
