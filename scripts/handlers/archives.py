@@ -690,6 +690,8 @@ def output_password():
     v = core.opt("output_password")
     if v == "":
         raise ConversionError("output_password is empty")
+    if v and '"' in v:  # 7-Zip drops quotes from its command line, so the archive would get another password
+        raise ConversionError('output_password cannot contain a " for archives')
     return v
 
 
